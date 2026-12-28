@@ -129,8 +129,32 @@ link. Your created links and their delete tokens stay in your own browser.
 ## Development
 
 [REQUIREMENT.md](REQUIREMENT.md) is the source of truth: locked decisions,
-the API specification, and the phase plan. Build instructions will land
-with the Phase 1 foundation; until then there is nothing to compile.
+the API specification, and the phase plan.
+
+### Run with Docker (one command)
+
+```bash
+docker compose up --build
+```
+
+Then open <http://localhost:8080>. The health check lives at
+<http://localhost:8080/healthz>.
+
+### Build from source
+
+You need a C++20 compiler, CMake 3.24+, and Git. Dependencies (Crow, Asio,
+Catch2) are fetched and pinned by CMake — nothing to install by hand.
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+./build/chotolink            # serves on http://localhost:8080
+```
+
+Configuration is environment variables only: `PORT` (default `8080`) and
+`THREADS` (default: hardware concurrency). More variables arrive with the
+phases that need them; see REQUIREMENT.md section 11.
 
 ## License
 

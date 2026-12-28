@@ -2,8 +2,8 @@
 
 > A high-performance URL shortener written in C++.
 >
-> Status: discussion complete (2026-12-28). Build has **not** started; it starts
-> later, on Sijan's word.
+> Status: discussion complete (2026-12-28); design approved and build started
+> the same day on Sijan's word. Phase 1 (foundation) is the current phase.
 >
 > Markers used in this document:
 > - **DECISION** — locked by Sijan during the discussion.
@@ -329,10 +329,14 @@ Each phase ends with Sijan's approval before the next begins (**DECISION**).
 
 ## 17. Open items
 
-- **OPEN:** Final visual design and logo/wordmark.
-- **OPEN:** Exact tagline wording.
-- **OPEN:** Who writes the code (Sam step-by-step, as with VaboBD/Niuna, is
-  the assumed pattern) and when the build starts.
+- ~~**OPEN:** Final visual design and logo/wordmark.~~ Resolved 2026-12-28:
+  Concept A "Chain-C" approved (coral `#FF5C33` on ink `#171310` / paper
+  `#FAF6EF`); identity board in Figma, assets in `assets/`.
+- ~~**OPEN:** Exact tagline wording.~~ Resolved 2026-12-28: "Long link? Make
+  it choto." with the Bangla line "লম্বা link, ছোট করে ফেলো".
+- ~~**OPEN:** Who writes the code and when the build starts.~~ Resolved
+  2026-12-28: Sam implements step by step, one branch and PR per phase,
+  Sijan reviews and merges; the build started with Phase 1 the same day.
 - **OPEN:** Abuse-report contact and blocklist process (see §9).
 
 ## 18. Acceptance criteria for v1
