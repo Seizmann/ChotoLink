@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-labelledby="title desc">
+  <title id="title">ChotoLink — Long link? Make it choto.</title>
+  <desc id="desc">A high-performance URL shortener written in C++. A long GitHub URL becomes choto.vabobd.top/niuna.</desc>
+  <defs>
+    <!-- Chain-C mark: the C of Choto, opened by a coral chain-link capsule. -->
+    <g id="chain-c">
+      <path d="M 41.6 18.2 A 18 18 0 1 0 41.6 45.8" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round"/>
+      <g class="capsule">
+        <rect x="29" y="25.5" width="29" height="13" rx="6.5" fill="#FF5C33"/>
+        <rect x="39.5" y="30.7" width="10" height="2.6" rx="1.3" fill="#171310"/>
+      </g>
+    </g>
+    <style>
+      .display { font-family: "Space Grotesk", "Segoe UI", Helvetica, Arial, sans-serif; }
+      .body    { font-family: Inter, "Segoe UI", Helvetica, Arial, sans-serif; }
+      .mono    { font-family: "JetBrains Mono", ui-monospace, "DejaVu Sans Mono", monospace; }
+      .bangla  { font-family: "Hind Siliguri", "Noto Sans Bengali", sans-serif; }
+      @keyframes fade-up {
+        from { opacity: 0; transform: translateY(14px); }
+        to   { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes capsule-slide {
+        0%, 100% { transform: translateX(0); }
+        50%      { transform: translateX(4px); }
+      }
+      @keyframes arrow-bounce {
+        0%, 100% { transform: translateY(0); }
+        50%      { transform: translateY(7px); }
+      }
+      @keyframes pill-sheen {
+        0%, 100% { opacity: 0; }
+        50%      { opacity: 0.14; }
+      }
+      .fade   { animation: fade-up 0.8s ease-out both; }
+      .d1 { animation-delay: 0.05s; }
+      .d2 { animation-delay: 0.18s; }
+      .d3 { animation-delay: 0.32s; }
+      .d4 { animation-delay: 0.46s; }
+      .capsule { animation: capsule-slide 3.2s ease-in-out infinite; }
+      .arrow   { animation: arrow-bounce 1.8s ease-in-out infinite; }
+      .sheen   { animation: pill-sheen 3.2s ease-in-out infinite; }
+      @media (prefers-reduced-motion: reduce) {
+        .fade, .capsule, .arrow, .sheen { animation: none; }
+      }
+    </style>
+  </defs>
+
+  <rect width="1280" height="640" fill="#171310"/>
+  <rect width="1280" height="6" fill="#FF5C33"/>
+
+  <!-- Logo lockup -->
+  <g class="fade d1">
+    <use href="#chain-c" transform="translate(72 62) scale(1.05)" color="#FAF6EF"/>
+    <text class="display" x="156" y="112" font-size="44" font-weight="700" letter-spacing="-1"><tspan fill="#FAF6EF">Choto</tspan><tspan fill="#FF5C33">Link</tspan></text>
+  </g>
+
+  <!-- Headline -->
+  <g class="fade d2">
+    <text class="display" x="72" y="256" font-size="78" font-weight="700" letter-spacing="-2" fill="#FAF6EF">Long link?</text>
+    <text class="display" x="72" y="342" font-size="78" font-weight="700" letter-spacing="-2" fill="#FAF6EF">Make it choto.</text>
+  </g>
+
+  <g class="fade d3">
+    <text class="body" x="72" y="402" font-size="27" fill="#B8AA97">A high-performance URL shortener written in C++.</text>
+    <text class="bangla" x="72" y="456" font-size="28" font-weight="600" fill="#FAF6EF">লম্বা link, ছোট করে ফেলো</text>
+  </g>
+
+  <!-- Stack chips -->
+  <g class="fade d4 mono" font-size="19" fill="#FAF6EF" text-anchor="middle">
+    <g>
+      <rect x="72" y="496" width="104" height="42" rx="21" fill="none" stroke="#453829"/>
+      <text x="124" y="524">C++20</text>
+    </g>
+    <g>
+      <rect x="190" y="496" width="92" height="42" rx="21" fill="none" stroke="#453829"/>
+      <text x="236" y="524">Crow</text>
+    </g>
+    <g>
+      <rect x="296" y="496" width="104" height="42" rx="21" fill="none" stroke="#453829"/>
+      <text x="348" y="524">SQLite</text>
+    </g>
+    <g>
+      <rect x="414" y="496" width="80" height="42" rx="21" fill="none" stroke="#453829"/>
+      <text x="454" y="524">MIT</text>
+    </g>
+  </g>
+
+  <!-- Before / after card -->
+  <g class="fade d3">
+    <rect x="756" y="96" width="452" height="448" rx="28" fill="#211A15" stroke="#3B2F24"/>
+    <text class="mono" x="796" y="152" font-size="16" letter-spacing="3" fill="#A99B87">BEFORE</text>
+    <g class="mono" font-size="18" fill="#CBBFA9">
+      <text x="796" y="192">github.com/Seizmann/niuna/</text>
+      <text x="796" y="224">blob/main/README.md?tab=</text>
+      <text x="796" y="256">readme-ov-file#installation</text>
+    </g>
+    <g class="arrow" stroke="#FF5C33" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M 808 288 L 808 318"/>
+      <path d="M 796 306 L 808 320 L 820 306"/>
+    </g>
+    <text class="mono" x="796" y="372" font-size="16" letter-spacing="3" fill="#A99B87">AFTER</text>
+    <rect x="796" y="392" width="372" height="72" rx="18" fill="#FF5C33"/>
+    <rect class="sheen" x="796" y="392" width="372" height="72" rx="18" fill="#FFFFFF" opacity="0"/>
+    <text class="mono" x="982" y="439" font-size="25" font-weight="700" text-anchor="middle" fill="#171310">choto.vabobd.top/niuna</text>
+    <text class="body" x="796" y="514" font-size="19" fill="#A99B87">Clicks counted. People not tracked.</text>
+  </g>
+</svg>
