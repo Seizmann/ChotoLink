@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 80" width="360" height="80" role="img" aria-labelledby="title">
+  <title id="title">ChotoLink</title>
+  <!-- Chain-C mark: the C of Choto, opened by a coral chain-link capsule.
+       Hand-authored to match the approved Figma concept A. -->
+  <g transform="translate(4 8)">
+    <path d="M 41.6 18.2 A 18 18 0 1 0 41.6 45.8" fill="none" stroke="#171310" stroke-width="11" stroke-linecap="round"/>
+    <rect x="29" y="25.5" width="29" height="13" rx="6.5" fill="#FF5C33"/>
+    <rect x="39.5" y="30.7" width="10" height="2.6" rx="1.3" fill="#171310"/>
+  </g>
+  <text x="84" y="56" font-family="'Space Grotesk', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="44" font-weight="700" letter-spacing="-1"><tspan fill="#171310">Choto</tspan><tspan fill="#FF5C33">Link</tspan></text>
+</svg>
