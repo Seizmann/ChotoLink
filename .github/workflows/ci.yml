@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and test (C++20)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Configure CMake
+        run: >
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=Release
+          -DCHOTOLINK_BUILD_TESTS=ON
+
+      - name: Build (warnings as errors)
+        run: cmake --build build --parallel
+
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Smoke test the server
+        run: |
+          PORT=18080 ./build/chotolink &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          for _ in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:18080/healthz; then
+              echo
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Server did not answer /healthz in time" >&2
+          exit 1
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Build the Docker image
+        run: docker build --tag chotolink:ci .
+
+      - name: Smoke test the container
+        run: |
+          docker run --detach --name chotolink-ci --publish 18081:8080 chotolink:ci
+          trap 'docker rm --force chotolink-ci' EXIT
+          for _ in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:18081/healthz; then
+              echo
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs chotolink-ci >&2
+          echo "Container did not answer /healthz in time" >&2
+          exit 1
+
+  publish:
+    name: Publish image to GHCR
+    # Only on merge to main; pull requests never publish.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [build-and-test, docker]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push the image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/seizmann/chotolink:latest
+            ghcr.io/seizmann/chotolink:${{ github.sha }}

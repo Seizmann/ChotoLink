@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChotoLink — Long link? Make it choto.</title>
+<meta name="description" content="ChotoLink is a high-performance URL shortener written in C++. Currently in development.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --ink: #171310;
+    --ink-soft: #221b15;
+    --paper: #faf6ef;
+    --coral: #ff5c33;
+    --warm-gray: #a89a87;
+    --line: #3a2f24;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+      "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.5;
+  }
+  body::before {
+    content: "";
+    display: block;
+    height: 6px;
+    background: var(--coral);
+  }
+  main {
+    flex: 1;
+    width: min(1120px, 100% - 3rem);
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: 3rem;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    margin-bottom: clamp(2.5rem, 8vh, 4.5rem);
+  }
+  .brand svg { width: 52px; height: 52px; flex: none; }
+  .wordmark {
+    font-family: "Space Grotesk", Inter, -apple-system, "Segoe UI", sans-serif;
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .wordmark .accent { color: var(--coral); }
+  h1 {
+    font-family: "Space Grotesk", Inter, -apple-system, "Segoe UI", sans-serif;
+    font-size: clamp(2.6rem, 7vw, 4.6rem);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+    max-width: 12ch;
+  }
+  .lede {
+    margin-top: 1.4rem;
+    font-size: clamp(1.05rem, 2.4vw, 1.3rem);
+    color: var(--warm-gray);
+    max-width: 52ch;
+  }
+  .bangla {
+    margin-top: 0.9rem;
+    font-family: "Hind Siliguri", "Noto Sans Bengali", sans-serif;
+    font-size: 1.15rem;
+    font-weight: 600;
+  }
+  .status {
+    margin-top: 2.6rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.9rem;
+  }
+  .chip {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo,
+      Consolas, monospace;
+    font-size: 0.85rem;
+    padding: 0.45rem 0.95rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--paper);
+    background: var(--ink-soft);
+  }
+  .chip.live {
+    background: var(--coral);
+    border-color: var(--coral);
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .note { color: var(--warm-gray); font-size: 0.95rem; }
+  footer {
+    width: min(1120px, 100% - 3rem);
+    margin-inline: auto;
+    padding-block: 1.6rem 2.2rem;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 1.6rem;
+    color: var(--warm-gray);
+    font-size: 0.9rem;
+  }
+  footer a { color: var(--paper); text-decoration: none; }
+  footer a:hover { color: var(--coral); }
+  @media (max-width: 560px) {
+    main, footer { width: calc(100% - 2.5rem); }
+    .brand svg { width: 44px; height: 44px; }
+    .wordmark { font-size: 1.7rem; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">
+    <!-- Chain-C mark (approved Concept A), inline so the page is self-contained. -->
+    <svg viewBox="0 0 64 64" role="img" aria-label="ChotoLink logo">
+      <path d="M 41.6 18.2 A 18 18 0 1 0 41.6 45.8" fill="none"
+            stroke="#FAF6EF" stroke-width="11" stroke-linecap="round"/>
+      <rect x="29" y="25.5" width="29" height="13" rx="6.5" fill="#FF5C33"/>
+      <rect x="39.5" y="30.7" width="10" height="2.6" rx="1.3" fill="#171310"/>
+    </svg>
+    <span class="wordmark">Choto<span class="accent">Link</span></span>
+  </div>
+
+  <h1>Long link? Make it choto.</h1>
+  <p class="lede">A high-performance URL shortener written in C++. Paste a long
+    URL, get a short link — no account, clicks counted, people not tracked.</p>
+  <p class="bangla" lang="bn">লম্বা link, ছোট করে ফেলো</p>
+
+  <div class="status">
+    <span class="chip live">In development</span>
+    <span class="chip">C++20</span>
+    <span class="chip">Crow</span>
+    <span class="chip">SQLite</span>
+    <p class="note">The foundation is running — this page is served by the
+      C++ server itself. Link shortening arrives in the next phase.</p>
+  </div>
+</main>
+
+<footer>
+  <span>Built with C++</span>
+  <a href="https://github.com/Seizmann/ChotoLink">GitHub</a>
+  <span>Clicks counted. People not tracked.</span>
+  <span>MIT licensed</span>
+</footer>
+</body>
+</html>
