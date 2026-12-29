@@ -46,7 +46,7 @@ crow::response create_link(LinkService& service, const std::string& base_url,
   // Custom aliases and expiry dates arrive in Phase 3; reject them clearly
   // instead of silently ignoring what the client asked for.
   for (const char* field : {"alias", "expires_at"}) {
-    if (body.has(field) && body[field].t() != crow::json::type::Null) {
+    if (body.has(field)) {
       return json_error(
           400, "not_supported",
           std::string(field) +
