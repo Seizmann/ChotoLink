@@ -91,6 +91,7 @@ void LinkService::cache_evict_code(const std::string& code) {
 }
 
 ResolveResult LinkService::resolve_and_count(const std::string& code) {
+  std::shared_lock lifecycle_lock(lifecycle_mutex_);
   const std::int64_t now = now_epoch();
   {
     std::shared_lock lock(cache_mutex_);
@@ -128,8 +129,10 @@ ResolveResult LinkService::resolve_and_count(const std::string& code) {
 std::optional<LinkStats> LinkService::stats(const std::string& code) {
   // Hold flush_mutex_ so a background flush cannot move counts from memory
   // to SQLite halfway through this snapshot: DB totals + pending counters
-  // then add up to the true live total.
+  // then add up to the true live total. The lifecycle lock keeps deletion
+  // from removing the row between the lookup and the stats queries.
   std::lock_guard flush_lock(flush_mutex_);
+  std::shared_lock lifecycle_lock(lifecycle_mutex_);
   const auto stored = find_link(code);
   if (!stored.has_value()) {
     return std::nullopt;
@@ -184,6 +187,10 @@ std::optional<LinkStats> LinkService::stats(const std::string& code) {
 
 DeleteStatus LinkService::delete_link(const std::string& code,
                                       const std::string& token) {
+  // Match stats' lock order (flush, then lifecycle). Serialize deletion
+  // with in-flight flushes so counters cannot be written for a deleted row.
+  std::lock_guard flush_lock(flush_mutex_);
+  std::unique_lock lifecycle_lock(lifecycle_mutex_);
   const auto stored = find_link(code);
   if (!stored.has_value()) {
     return DeleteStatus::kNotFound;

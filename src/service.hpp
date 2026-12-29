@@ -131,6 +131,10 @@ class LinkService {
 
   Store& store_;
 
+  // Serializes deletion with resolves/stats so no operation can observe or
+  // recreate state for a link while it is being removed.
+  std::shared_mutex lifecycle_mutex_;
+
   std::shared_mutex cache_mutex_;
   std::unordered_map<std::string, CacheEntry> cache_;
 
