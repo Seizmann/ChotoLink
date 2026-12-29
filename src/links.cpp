@@ -210,4 +210,131 @@ std::string dhaka_day(std::int64_t epoch_seconds) {
   return buffer.data();
 }
 
+std::string to_lower_ascii(std::string_view text) { return to_lower(text); }
+
+std::optional<std::string> validate_alias(std::string_view alias,
+                                          std::string& normalized) {
+  normalized = to_lower(alias);
+  if (normalized.size() < 3 || normalized.size() > 32) {
+    return "Custom alias must be 3-32 characters.";
+  }
+  if (normalized.front() == '-' || normalized.back() == '-') {
+    return "Custom alias must not start or end with a hyphen.";
+  }
+  if (normalized.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789-") !=
+      std::string::npos) {
+    return "Custom alias can only contain letters, digits, and hyphens.";
+  }
+  if (is_reserved_code(normalized)) {
+    return "That alias is reserved. Please choose another.";
+  }
+  return std::nullopt;
+}
+
+namespace {
+
+// Days since 1970-01-01 for a civil date (Howard Hinnant's algorithm), so
+// expiry parsing never depends on the process timezone.
+std::int64_t days_from_civil(int year, unsigned month, unsigned day) {
+  year -= month <= 2;
+  const int era = (year >= 0 ? year : year - 399) / 400;
+  const unsigned yoe = static_cast<unsigned>(year - era * 400);
+  const unsigned doy = (153 * (month + (month > 2 ? -3 : 9)) + 2) / 5 + day - 1;
+  const unsigned doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+  return static_cast<std::int64_t>(era) * 146097 +
+         static_cast<std::int64_t>(doe) - 719468;
+}
+
+bool parse_fixed_int(std::string_view text, std::size_t pos, std::size_t count,
+                     int& value) {
+  if (pos + count > text.size()) {
+    return false;
+  }
+  value = 0;
+  for (std::size_t i = 0; i < count; ++i) {
+    const char c = text[pos + i];
+    if (c < '0' || c > '9') {
+      return false;
+    }
+    value = value * 10 + (c - '0');
+  }
+  return true;
+}
+
+}  // namespace
+
+std::optional<std::int64_t> parse_iso8601(std::string_view text) {
+  // YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM|-HH:MM)
+  int year = 0, month = 0, day = 0, hour = 0, minute = 0, second = 0;
+  if (text.size() < 20 || !parse_fixed_int(text, 0, 4, year) ||
+      text[4] != '-' || !parse_fixed_int(text, 5, 2, month) ||
+      text[7] != '-' || !parse_fixed_int(text, 8, 2, day) ||
+      (text[10] != 'T' && text[10] != 't') ||
+      !parse_fixed_int(text, 11, 2, hour) || text[13] != ':' ||
+      !parse_fixed_int(text, 14, 2, minute) || text[16] != ':' ||
+      !parse_fixed_int(text, 17, 2, second)) {
+    return std::nullopt;
+  }
+  static constexpr std::array<int, 12> kDaysInMonth = {
+      31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+  const bool leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+  if (month < 1 || month > 12 || day < 1 ||
+      day > kDaysInMonth[static_cast<std::size_t>(month - 1)] +
+                (month == 2 && leap ? 1 : 0) ||
+      hour > 23 || minute > 59 || second > 60) {
+    return std::nullopt;
+  }
+  std::size_t pos = 19;
+  if (pos < text.size() && text[pos] == '.') {
+    ++pos;
+    const std::size_t start = pos;
+    while (pos < text.size() && text[pos] >= '0' && text[pos] <= '9') {
+      ++pos;
+    }
+    if (pos == start) {
+      return std::nullopt;
+    }
+  }
+  std::int64_t offset_seconds = 0;
+  if (pos < text.size() && (text[pos] == 'Z' || text[pos] == 'z')) {
+    ++pos;
+  } else if (pos + 6 == text.size() &&
+             (text[pos] == '+' || text[pos] == '-') && text[pos + 3] == ':') {
+    int offset_hour = 0, offset_minute = 0;
+    if (!parse_fixed_int(text, pos + 1, 2, offset_hour) ||
+        !parse_fixed_int(text, pos + 4, 2, offset_minute) ||
+        offset_hour > 14 || offset_minute > 59) {
+      return std::nullopt;
+    }
+    offset_seconds = offset_hour * 3600 + offset_minute * 60;
+    if (text[pos] == '-') {
+      offset_seconds = -offset_seconds;
+    }
+    pos += 6;
+  } else {
+    return std::nullopt;
+  }
+  if (pos != text.size()) {
+    return std::nullopt;
+  }
+  return days_from_civil(year, static_cast<unsigned>(month),
+                         static_cast<unsigned>(day)) *
+             86400 +
+         hour * 3600 + minute * 60 + second - offset_seconds;
+}
+
+bool constant_time_equal(std::string_view a, std::string_view b) {
+  // Lengths of hex hashes are not secret; the content comparison is what
+  // must not short-circuit.
+  if (a.size() != b.size()) {
+    return false;
+  }
+  unsigned char diff = 0;
+  for (std::size_t i = 0; i < a.size(); ++i) {
+    diff |= static_cast<unsigned char>(a[i]) ^
+            static_cast<unsigned char>(b[i]);
+  }
+  return diff == 0;
+}
+
 }  // namespace chotolink

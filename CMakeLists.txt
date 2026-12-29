@@ -89,6 +89,7 @@ add_library(chotolink_core
   src/app.cpp
   src/config.cpp
   src/links.cpp
+  src/rate_limit.cpp
   src/service.cpp
   src/store.cpp
   "${CHOTOLINK_GENERATED_DIR}/index_html.hpp"
@@ -129,7 +130,8 @@ if(CHOTOLINK_BUILD_TESTS)
 
   add_executable(chotolink_tests
     tests/test_foundation.cpp
-    tests/test_core.cpp)
+    tests/test_core.cpp
+    tests/test_polish.cpp)
   target_link_libraries(chotolink_tests
     PRIVATE chotolink_core Catch2::Catch2WithMain)
   if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")

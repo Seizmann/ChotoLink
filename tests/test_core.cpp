@@ -102,8 +102,10 @@ TEST_CASE("create, redirect, and click flush against a temp database",
     chotolink::Store store(path);
     chotolink::LinkService service(store);
 
-    const auto created =
-        service.create_link("https://example.com/a/very/long/path");
+    const auto result = service.create_link(
+        "https://example.com/a/very/long/path", std::nullopt, std::nullopt);
+    REQUIRE(result.link.has_value());
+    const auto& created = *result.link;
     code = created.code;
     CHECK(code.size() == 6);
     CHECK(created.delete_token.size() == 43);
@@ -112,10 +114,11 @@ TEST_CASE("create, redirect, and click flush against a temp database",
     // one counts a click.
     for (int i = 0; i < 3; ++i) {
       const auto target = service.resolve_and_count(code);
-      REQUIRE(target.has_value());
-      CHECK(*target == "https://example.com/a/very/long/path");
+      REQUIRE(target.status == chotolink::ResolveStatus::kFound);
+      CHECK(target.long_url == "https://example.com/a/very/long/path");
     }
-    CHECK_FALSE(service.resolve_and_count("nope99").has_value());
+    CHECK(service.resolve_and_count("nope99").status ==
+          chotolink::ResolveStatus::kNotFound);
 
     service.flush_clicks();
     const auto stored = store.find_by_code(code);
@@ -129,8 +132,8 @@ TEST_CASE("create, redirect, and click flush against a temp database",
     chotolink::Store store(path);
     chotolink::LinkService service(store);
     const auto target = service.resolve_and_count(code);
-    REQUIRE(target.has_value());
-    CHECK(*target == "https://example.com/a/very/long/path");
+    REQUIRE(target.status == chotolink::ResolveStatus::kFound);
+    CHECK(target.long_url == "https://example.com/a/very/long/path");
     service.flush_clicks();
     const auto stored = store.find_by_code(code);
     REQUIRE(stored.has_value());

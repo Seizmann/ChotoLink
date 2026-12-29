@@ -10,6 +10,11 @@ services:
       # Public base for short_url values; set this to the real domain in
       # production, e.g. https://choto.vabobd.top
       BASE_URL: http://localhost:8080
+      # Behind Cloudflare Tunnel, uncomment so rate limiting sees the real
+      # client IP (CF-Connecting-IP) instead of the tunnel's address:
+      # TRUST_PROXY: "true"
+      # CREATE_RATE_LIMIT: "10"
+      # STATS_RATE_LIMIT: "60"
     volumes:
       - chotolink-data:/data
     ports:

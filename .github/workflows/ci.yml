@@ -55,6 +55,26 @@ jobs:
             "http://127.0.0.1:18080/$code")
           echo "Redirects to: $location"
           test "$location" = "https://example.com/a/very/long/path"
+          # Custom alias, stats (the redirect above counted one click on
+          # the generated code), then delete with the token.
+          token=$(curl --fail --silent -X POST http://127.0.0.1:18080/api/links \
+            -H 'Content-Type: application/json' \
+            -d '{"url":"https://example.com/alias-target","alias":"smoke-alias"}' \
+            | python3 -c "import json,sys; print(json.load(sys.stdin)['delete_token'])")
+          location=$(curl --silent --output /dev/null --write-out '%{redirect_url}' \
+            "http://127.0.0.1:18080/SMOKE-ALIAS")
+          test "$location" = "https://example.com/alias-target"
+          total=$(curl --fail --silent \
+            "http://127.0.0.1:18080/api/links/smoke-alias/stats" \
+            | python3 -c "import json,sys; d=json.load(sys.stdin); assert len(d['clicks_last_7_days'])==7; print(d['total_clicks'])")
+          echo "Alias clicks: $total"
+          test "$total" = "1"
+          curl --fail --silent -X DELETE \
+            -H "X-Delete-Token: $token" \
+            "http://127.0.0.1:18080/api/links/smoke-alias"
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            "http://127.0.0.1:18080/smoke-alias")
+          test "$status" = "404"
 
   docker:
     name: Docker image
@@ -86,6 +106,19 @@ jobs:
             "http://127.0.0.1:18081/$code")
           echo "Redirects to: $location"
           test "$location" = "https://example.com/from-the-container"
+          # Alias + stats + delete inside the container too.
+          token=$(curl --fail --silent -X POST http://127.0.0.1:18081/api/links \
+            -H 'Content-Type: application/json' \
+            -d '{"url":"https://example.com/container-alias","alias":"box-alias"}' \
+            | python3 -c "import json,sys; print(json.load(sys.stdin)['delete_token'])")
+          curl --silent --output /dev/null "http://127.0.0.1:18081/box-alias"
+          total=$(curl --fail --silent \
+            "http://127.0.0.1:18081/api/links/box-alias/stats" \
+            | python3 -c "import json,sys; print(json.load(sys.stdin)['total_clicks'])")
+          test "$total" = "1"
+          curl --fail --silent -X DELETE \
+            -H "X-Delete-Token: $token" \
+            "http://127.0.0.1:18081/api/links/box-alias"
 
   publish:
     name: Publish image to GHCR
