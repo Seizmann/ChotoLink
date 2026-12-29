@@ -37,6 +37,26 @@ Config load_config(const EnvLookup& env) {
         static_cast<std::uint16_t>(parse_unsigned("PORT", port, 1, 65535));
   }
 
+  if (const char* base_url = env("BASE_URL")) {
+    config.base_url = base_url;
+    while (config.base_url.size() > 1 && config.base_url.back() == '/') {
+      config.base_url.pop_back();
+    }
+    if (config.base_url.rfind("http://", 0) != 0 &&
+        config.base_url.rfind("https://", 0) != 0) {
+      throw std::invalid_argument(
+          std::string("BASE_URL must start with http:// or https://, got \"") +
+          base_url + "\"");
+    }
+  }
+
+  if (const char* db_path = env("DB_PATH")) {
+    if (*db_path == '\0') {
+      throw std::invalid_argument("DB_PATH must not be empty");
+    }
+    config.db_path = db_path;
+  }
+
   if (const char* threads = env("THREADS")) {
     config.threads = parse_unsigned("THREADS", threads, 1, 1024);
   } else {

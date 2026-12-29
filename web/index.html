@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ChotoLink — Long link? Make it choto.</title>
-<meta name="description" content="ChotoLink is a high-performance URL shortener written in C++. Currently in development.">
+<meta name="description" content="ChotoLink is a high-performance URL shortener written in C++. Paste a long URL, get a short link.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
   :root {
@@ -75,6 +75,81 @@
     font-size: 1.15rem;
     font-weight: 600;
   }
+  .shorten {
+    margin-top: 2.6rem;
+    max-width: 720px;
+  }
+  .shorten-row {
+    display: flex;
+    gap: 0.7rem;
+  }
+  .shorten input[type="url"] {
+    flex: 1;
+    min-width: 0;
+    padding: 0.95rem 1.15rem;
+    font: inherit;
+    font-size: 1rem;
+    color: var(--paper);
+    background: var(--ink-soft);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    outline: none;
+  }
+  .shorten input[type="url"]::placeholder { color: var(--warm-gray); }
+  .shorten input[type="url"]:focus { border-color: var(--coral); }
+  .shorten button {
+    flex: none;
+    padding: 0.95rem 1.6rem;
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--ink);
+    background: var(--coral);
+    border: 1px solid var(--coral);
+    border-radius: 14px;
+    cursor: pointer;
+  }
+  .shorten button:disabled { opacity: 0.55; cursor: wait; }
+  .result {
+    margin-top: 1.1rem;
+    display: none;
+    align-items: center;
+    gap: 0.9rem;
+    flex-wrap: wrap;
+    padding: 1rem 1.15rem;
+    background: var(--ink-soft);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+  }
+  .result.show { display: flex; }
+  .result a {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo,
+      Consolas, monospace;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--coral);
+    text-decoration: none;
+    word-break: break-all;
+  }
+  .result button {
+    padding: 0.5rem 1.05rem;
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--paper);
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .result button:hover { border-color: var(--coral); color: var(--coral); }
+  .error {
+    margin-top: 1rem;
+    display: none;
+    color: #ff9d85;
+    font-size: 0.98rem;
+  }
+  .error.show { display: block; }
   .status {
     margin-top: 2.6rem;
     display: flex;
@@ -114,6 +189,8 @@
   footer a:hover { color: var(--coral); }
   @media (max-width: 560px) {
     main, footer { width: calc(100% - 2.5rem); }
+    .shorten-row { flex-direction: column; }
+    .shorten button { width: 100%; }
     .brand svg { width: 44px; height: 44px; }
     .wordmark { font-size: 1.7rem; }
   }
@@ -137,13 +214,27 @@
     URL, get a short link — no account, clicks counted, people not tracked.</p>
   <p class="bangla" lang="bn">লম্বা link, ছোট করে ফেলো</p>
 
+  <form class="shorten" id="shorten-form">
+    <div class="shorten-row">
+      <input type="url" id="url-input" name="url" required
+             placeholder="Paste a long URL, e.g. https://example.com/very/long/path"
+             autocomplete="off" spellcheck="false">
+      <button type="submit" id="shorten-button">Shorten</button>
+    </div>
+    <div class="result" id="result">
+      <a id="short-link" href="#" target="_blank" rel="noopener"></a>
+      <button type="button" id="copy-button">Copy</button>
+    </div>
+    <p class="error" id="error" role="alert"></p>
+  </form>
+
   <div class="status">
-    <span class="chip live">In development</span>
+    <span class="chip live">Core running</span>
     <span class="chip">C++20</span>
     <span class="chip">Crow</span>
     <span class="chip">SQLite</span>
-    <p class="note">The foundation is running — this page is served by the
-      C++ server itself. Link shortening arrives in the next phase.</p>
+    <p class="note">Shortening and redirects are live in this build. Custom
+      aliases, expiry, and click stats arrive in the next phase.</p>
   </div>
 </main>
 
@@ -153,5 +244,60 @@
   <span>Clicks counted. People not tracked.</span>
   <span>MIT licensed</span>
 </footer>
+<script>
+  const form = document.getElementById("shorten-form");
+  const input = document.getElementById("url-input");
+  const button = document.getElementById("shorten-button");
+  const result = document.getElementById("result");
+  const shortLink = document.getElementById("short-link");
+  const copyButton = document.getElementById("copy-button");
+  const errorBox = document.getElementById("error");
+
+  function showError(message) {
+    errorBox.textContent = message;
+    errorBox.classList.add("show");
+    result.classList.remove("show");
+  }
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    errorBox.classList.remove("show");
+    button.disabled = true;
+    button.textContent = "Shortening…";
+    try {
+      const response = await fetch("/api/links", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: input.value.trim() }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        showError(
+          (data && data.error && data.error.message) ||
+            "Something went wrong. Please try again."
+        );
+        return;
+      }
+      shortLink.href = data.short_url;
+      shortLink.textContent = data.short_url.replace(/^https?:\/\//, "");
+      copyButton.textContent = "Copy";
+      result.classList.add("show");
+    } catch {
+      showError("Could not reach the server. Please try again.");
+    } finally {
+      button.disabled = false;
+      button.textContent = "Shorten";
+    }
+  });
+
+  copyButton.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(shortLink.href);
+      copyButton.textContent = "Copied";
+    } catch {
+      copyButton.textContent = "Copy failed";
+    }
+  });
+</script>
 </body>
 </html>
