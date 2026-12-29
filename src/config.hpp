@@ -2,15 +2,18 @@
 
 #include <cstdint>
 #include <functional>
+#include <string>
 
 namespace chotolink {
 
 // Runtime configuration, read from environment variables only
-// (REQUIREMENT.md section 11). Phase 1 uses PORT and THREADS; BASE_URL,
-// DB_PATH and CREATE_RATE_LIMIT arrive with the phases that need them.
+// (REQUIREMENT.md section 11). CREATE_RATE_LIMIT arrives with Phase 3.
 struct Config {
   std::uint16_t port = 8080;
   unsigned threads = 0;  // 0 means "hardware concurrency" (resolved at load)
+  // Public base used to build short_url; no trailing slash.
+  std::string base_url = "http://localhost:8080";
+  std::string db_path = "./chotolink.db";
 };
 
 // Looks up an environment variable by name; returns nullptr when unset.

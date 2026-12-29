@@ -16,6 +16,9 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@v4
 
+      - name: Install OpenSSL headers
+        run: sudo apt-get update && sudo apt-get install -y libssl-dev
+
       - name: Configure CMake
         run: >
           cmake -S . -B build
@@ -30,18 +33,28 @@ jobs:
 
       - name: Smoke test the server
         run: |
-          PORT=18080 ./build/chotolink &
+          PORT=18080 BASE_URL=http://localhost:18080 \
+            DB_PATH="$RUNNER_TEMP/chotolink-smoke.db" ./build/chotolink &
           server_pid=$!
           trap 'kill "$server_pid"' EXIT
           for _ in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:18080/healthz; then
-              echo
-              exit 0
+              break
             fi
             sleep 1
           done
-          echo "Server did not answer /healthz in time" >&2
-          exit 1
+          echo
+          # Create a link, then follow the short URL and expect a 302 to
+          # the original address.
+          code=$(curl --fail --silent -X POST http://127.0.0.1:18080/api/links \
+            -H 'Content-Type: application/json' \
+            -d '{"url":"https://example.com/a/very/long/path"}' \
+            | python3 -c "import json,sys; print(json.load(sys.stdin)['code'])")
+          echo "Created code: $code"
+          location=$(curl --silent --output /dev/null --write-out '%{redirect_url}' \
+            "http://127.0.0.1:18080/$code")
+          echo "Redirects to: $location"
+          test "$location" = "https://example.com/a/very/long/path"
 
   docker:
     name: Docker image
@@ -59,14 +72,20 @@ jobs:
           trap 'docker rm --force chotolink-ci' EXIT
           for _ in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:18081/healthz; then
-              echo
-              exit 0
+              break
             fi
             sleep 1
           done
-          docker logs chotolink-ci >&2
-          echo "Container did not answer /healthz in time" >&2
-          exit 1
+          echo
+          code=$(curl --fail --silent -X POST http://127.0.0.1:18081/api/links \
+            -H 'Content-Type: application/json' \
+            -d '{"url":"https://example.com/from-the-container"}' \
+            | python3 -c "import json,sys; print(json.load(sys.stdin)['code'])")
+          echo "Created code: $code"
+          location=$(curl --silent --output /dev/null --write-out '%{redirect_url}' \
+            "http://127.0.0.1:18081/$code")
+          echo "Redirects to: $location"
+          test "$location" = "https://example.com/from-the-container"
 
   publish:
     name: Publish image to GHCR

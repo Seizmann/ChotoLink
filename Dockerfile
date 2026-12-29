@@ -8,6 +8,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates \
       cmake \
       git \
+      libssl-dev \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /src
@@ -25,14 +26,19 @@ FROM debian:bookworm-slim AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates \
       curl \
+      libssl3 \
       libstdc++6 \
     && rm -rf /var/lib/apt/lists/* \
-    && useradd --system --no-create-home --shell /usr/sbin/nologin chotolink
+    && useradd --system --no-create-home --shell /usr/sbin/nologin chotolink \
+    && mkdir -p /data && chown chotolink:chotolink /data
 
 COPY --from=build /out/bin/chotolink /usr/local/bin/chotolink
 
 USER chotolink
-ENV PORT=8080
+ENV PORT=8080 \
+    DB_PATH=/data/chotolink.db \
+    BASE_URL=http://localhost:8080
+VOLUME ["/data"]
 EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \

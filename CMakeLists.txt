@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.24)
 project(chotolink
   VERSION 0.1.0
   DESCRIPTION "A high-performance URL shortener written in C++"
-  LANGUAGES CXX)
+  LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -39,6 +39,28 @@ FetchContent_Declare(Crow
   GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(Crow)
 
+# SQLite, as the pinned official amalgamation compiled into the binary.
+# This keeps local, CI, and Docker builds identical with no system package
+# to install (the amalgamation is a single C file; see sqlite.org).
+FetchContent_Declare(sqlite3
+  URL https://sqlite.org/2025/sqlite-amalgamation-3500400.zip
+  URL_HASH SHA256=1d3049dd0f830a025a53105fc79fd2ab9431aea99e137809d064d8ee8356b032
+  SOURCE_SUBDIR cmake-nonexistent)
+FetchContent_MakeAvailable(sqlite3)
+add_library(chotolink_sqlite3 STATIC "${sqlite3_SOURCE_DIR}/sqlite3.c")
+target_include_directories(chotolink_sqlite3 SYSTEM PUBLIC "${sqlite3_SOURCE_DIR}")
+target_compile_definitions(chotolink_sqlite3 PRIVATE
+  SQLITE_THREADSAFE=1
+  SQLITE_DQS=0
+  SQLITE_DEFAULT_WAL_SYNCHRONOUS=1)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  target_link_libraries(chotolink_sqlite3 PUBLIC dl pthread m)
+endif()
+
+# OpenSSL: SHA-256 for delete-token hashing and RAND_bytes (the OS CSPRNG)
+# for generated codes and tokens.
+find_package(OpenSSL REQUIRED)
+
 # --- Embedded web assets -----------------------------------------------------
 # web/index.html and the favicon are baked into the binary at build time, so
 # the deployed artifact is a single executable (plus the SQLite file later).
@@ -66,12 +88,17 @@ chotolink_embed_file(assets/icon.svg kFaviconSvg favicon_svg.hpp)
 add_library(chotolink_core
   src/app.cpp
   src/config.cpp
+  src/links.cpp
+  src/service.cpp
+  src/store.cpp
   "${CHOTOLINK_GENERATED_DIR}/index_html.hpp"
   "${CHOTOLINK_GENERATED_DIR}/favicon_svg.hpp")
 target_include_directories(chotolink_core
   PUBLIC src
   PRIVATE "${CHOTOLINK_GENERATED_DIR}")
-target_link_libraries(chotolink_core PUBLIC Crow::Crow)
+target_link_libraries(chotolink_core
+  PUBLIC Crow::Crow
+  PRIVATE chotolink_sqlite3 OpenSSL::Crypto)
 
 add_executable(chotolink src/main.cpp)
 target_link_libraries(chotolink PRIVATE chotolink_core)
@@ -100,7 +127,9 @@ if(CHOTOLINK_BUILD_TESTS)
     GIT_SHALLOW TRUE)
   FetchContent_MakeAvailable(Catch2)
 
-  add_executable(chotolink_tests tests/test_foundation.cpp)
+  add_executable(chotolink_tests
+    tests/test_foundation.cpp
+    tests/test_core.cpp)
   target_link_libraries(chotolink_tests
     PRIVATE chotolink_core Catch2::Catch2WithMain)
   if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
