@@ -87,6 +87,18 @@ void Store::migrate() {
         ");"
         "PRAGMA user_version = 1;"
         "COMMIT;");
+    version = 1;
+  }
+
+  // Migration 2: remember which codes are custom aliases. Aliases resolve
+  // case-insensitively; generated base62 codes are case-sensitive, and the
+  // two can look identical, so the distinction has to be stored.
+  if (version < 2) {
+    exec(
+        "BEGIN;"
+        "ALTER TABLE links ADD COLUMN is_alias INTEGER NOT NULL DEFAULT 0;"
+        "PRAGMA user_version = 2;"
+        "COMMIT;");
   }
 }
 
@@ -94,12 +106,12 @@ std::optional<std::int64_t> Store::insert_link(
     const std::string& code, const std::string& long_url,
     const std::string& created_at,
     const std::optional<std::string>& expires_at,
-    const std::string& delete_token_hash) {
+    const std::string& delete_token_hash, bool is_alias) {
   std::lock_guard lock(mutex_);
   sqlite3_stmt* raw = nullptr;
   const char* sql =
       "INSERT INTO links (code, long_url, created_at, expires_at, "
-      "delete_token_hash) VALUES (?, ?, ?, ?, ?);";
+      "delete_token_hash, is_alias) VALUES (?, ?, ?, ?, ?, ?);";
   if (sqlite3_prepare_v2(db_, sql, -1, &raw, nullptr) != SQLITE_OK) {
     throw std::runtime_error("cannot prepare link insert");
   }
@@ -113,6 +125,7 @@ std::optional<std::int64_t> Store::insert_link(
     sqlite3_bind_null(raw, 4);
   }
   sqlite3_bind_text(raw, 5, delete_token_hash.c_str(), -1, SQLITE_TRANSIENT);
+  sqlite3_bind_int(raw, 6, is_alias ? 1 : 0);
 
   const int result = sqlite3_step(raw);
   if (result == SQLITE_CONSTRAINT) {
@@ -129,8 +142,9 @@ std::optional<StoredLink> Store::find_by_code(const std::string& code) {
   std::lock_guard lock(mutex_);
   sqlite3_stmt* raw = nullptr;
   const char* sql =
-      "SELECT id, code, long_url, created_at, expires_at, total_clicks "
-      "FROM links WHERE code = ?;";
+      "SELECT id, code, long_url, created_at, expires_at, total_clicks, "
+      "last_clicked_at, delete_token_hash, is_alias FROM links "
+      "WHERE code = ?;";
   if (sqlite3_prepare_v2(db_, sql, -1, &raw, nullptr) != SQLITE_OK) {
     throw std::runtime_error("cannot prepare link lookup");
   }
@@ -148,7 +162,67 @@ std::optional<StoredLink> Store::find_by_code(const std::string& code) {
     link.expires_at = column_text(raw, 4);
   }
   link.total_clicks = sqlite3_column_int64(raw, 5);
+  if (sqlite3_column_type(raw, 6) != SQLITE_NULL) {
+    link.last_clicked_at = column_text(raw, 6);
+  }
+  link.delete_token_hash = column_text(raw, 7);
+  link.is_alias = sqlite3_column_int(raw, 8) != 0;
   return link;
+}
+
+std::map<std::string, std::int64_t> Store::click_days(
+    std::int64_t link_id, const std::string& from_day) {
+  std::lock_guard lock(mutex_);
+  sqlite3_stmt* raw = nullptr;
+  const char* sql =
+      "SELECT day, clicks FROM click_days WHERE link_id = ? AND day >= ? "
+      "ORDER BY day;";
+  if (sqlite3_prepare_v2(db_, sql, -1, &raw, nullptr) != SQLITE_OK) {
+    throw std::runtime_error("cannot prepare daily click lookup");
+  }
+  Statement stmt(raw);
+  sqlite3_bind_int64(raw, 1, link_id);
+  sqlite3_bind_text(raw, 2, from_day.c_str(), -1, SQLITE_TRANSIENT);
+  std::map<std::string, std::int64_t> days;
+  while (sqlite3_step(raw) == SQLITE_ROW) {
+    days[column_text(raw, 0)] = sqlite3_column_int64(raw, 1);
+  }
+  return days;
+}
+
+bool Store::delete_link(std::int64_t link_id) {
+  std::lock_guard lock(mutex_);
+  sqlite3_stmt* raw = nullptr;
+  if (sqlite3_prepare_v2(db_, "DELETE FROM links WHERE id = ?;", -1, &raw,
+                         nullptr) != SQLITE_OK) {
+    throw std::runtime_error("cannot prepare link delete");
+  }
+  Statement stmt(raw);
+  sqlite3_bind_int64(raw, 1, link_id);
+  if (sqlite3_step(raw) != SQLITE_DONE) {
+    throw std::runtime_error(std::string("cannot delete link: ") +
+                             sqlite3_errmsg(db_));
+  }
+  return sqlite3_changes(db_) > 0;
+}
+
+std::int64_t Store::delete_expired_before(const std::string& cutoff_iso) {
+  std::lock_guard lock(mutex_);
+  sqlite3_stmt* raw = nullptr;
+  if (sqlite3_prepare_v2(
+          db_,
+          "DELETE FROM links WHERE expires_at IS NOT NULL AND "
+          "expires_at < ?;",
+          -1, &raw, nullptr) != SQLITE_OK) {
+    throw std::runtime_error("cannot prepare expired-link cleanup");
+  }
+  Statement stmt(raw);
+  sqlite3_bind_text(raw, 1, cutoff_iso.c_str(), -1, SQLITE_TRANSIENT);
+  if (sqlite3_step(raw) != SQLITE_DONE) {
+    throw std::runtime_error(std::string("cannot clean up expired links: ") +
+                             sqlite3_errmsg(db_));
+  }
+  return sqlite3_changes(db_);
 }
 
 void Store::apply_clicks(const std::vector<ClickBatch>& batches) {

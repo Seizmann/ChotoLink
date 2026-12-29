@@ -36,7 +36,11 @@ int main() {
     chotolink::LinkService service(store);
     service.start_flusher();
 
-    auto app = chotolink::make_app(service, config.base_url);
+    auto app = chotolink::make_app(
+        service, chotolink::AppOptions{config.base_url,
+                                       config.create_rate_limit,
+                                       config.stats_rate_limit,
+                                       config.trust_proxy});
     app.port(config.port).concurrency(config.threads);
     auto running = app.run_async();
 

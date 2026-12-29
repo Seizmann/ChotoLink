@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <map>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -17,6 +18,9 @@ struct StoredLink {
   std::string created_at;
   std::optional<std::string> expires_at;
   std::int64_t total_clicks = 0;
+  std::optional<std::string> last_clicked_at;
+  std::string delete_token_hash;
+  bool is_alias = false;
 };
 
 // One link's accumulated clicks, ready to be written in a batch flush.
@@ -48,9 +52,22 @@ class Store {
       const std::string& code, const std::string& long_url,
       const std::string& created_at,
       const std::optional<std::string>& expires_at,
-      const std::string& delete_token_hash);
+      const std::string& delete_token_hash, bool is_alias);
 
   std::optional<StoredLink> find_by_code(const std::string& code);
+
+  // Daily click counts for one link from `from_day` (Asia/Dhaka YYYY-MM-DD)
+  // onwards, keyed by day. Days without clicks are absent.
+  std::map<std::string, std::int64_t> click_days(std::int64_t link_id,
+                                                 const std::string& from_day);
+
+  // Deletes a link (its click_days rows cascade). Returns false when no
+  // such row exists.
+  bool delete_link(std::int64_t link_id);
+
+  // Deletes links that expired before `cutoff_iso` (the periodic cleanup
+  // for long-expired rows, REQUIREMENT.md section 8). Returns rows removed.
+  std::int64_t delete_expired_before(const std::string& cutoff_iso);
 
   // Applies accumulated click counts in one transaction.
   void apply_clicks(const std::vector<ClickBatch>& batches);

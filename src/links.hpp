@@ -42,4 +42,24 @@ std::string iso_now_utc();
 // is UTC+6 year-round (no daylight saving), so this is a fixed offset.
 std::string dhaka_day(std::int64_t epoch_seconds);
 
+// Lowercases ASCII letters; used for case-insensitive alias handling.
+std::string to_lower_ascii(std::string_view text);
+
+// Validates a custom alias (REQUIREMENT.md section 6): 3-32 characters of
+// lowercase letters, digits, and hyphens, never starting or ending with a
+// hyphen, never a reserved word. Input is case-insensitive: "Niuna" is
+// accepted and stored as "niuna". On success returns std::nullopt and sets
+// `normalized` to the stored form; on failure returns an error message.
+std::optional<std::string> validate_alias(std::string_view alias,
+                                          std::string& normalized);
+
+// Parses an ISO 8601 timestamp ("2027-01-31T00:00:00Z", offsets like
+// +06:00 and fractional seconds accepted) to Unix epoch seconds.
+// Returns std::nullopt for anything malformed or out of range.
+std::optional<std::int64_t> parse_iso8601(std::string_view text);
+
+// Constant-time string equality for comparing delete-token hashes, so the
+// comparison does not leak how much of a guess was correct.
+bool constant_time_equal(std::string_view a, std::string_view b);
+
 }  // namespace chotolink

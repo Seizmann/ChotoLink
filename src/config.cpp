@@ -27,6 +27,18 @@ unsigned parse_unsigned(const char* name, const char* value, unsigned min,
   return parsed;
 }
 
+bool parse_bool(const char* name, const char* value) {
+  const std::string text(value);
+  if (text == "1" || text == "true" || text == "yes" || text == "on") {
+    return true;
+  }
+  if (text == "0" || text == "false" || text == "no" || text == "off") {
+    return false;
+  }
+  throw std::invalid_argument(std::string(name) +
+                              " must be true or false, got \"" + text + "\"");
+}
+
 }  // namespace
 
 Config load_config(const EnvLookup& env) {
@@ -55,6 +67,20 @@ Config load_config(const EnvLookup& env) {
       throw std::invalid_argument("DB_PATH must not be empty");
     }
     config.db_path = db_path;
+  }
+
+  if (const char* limit = env("CREATE_RATE_LIMIT")) {
+    config.create_rate_limit =
+        parse_unsigned("CREATE_RATE_LIMIT", limit, 1, 100000);
+  }
+
+  if (const char* limit = env("STATS_RATE_LIMIT")) {
+    config.stats_rate_limit =
+        parse_unsigned("STATS_RATE_LIMIT", limit, 1, 100000);
+  }
+
+  if (const char* trust_proxy = env("TRUST_PROXY")) {
+    config.trust_proxy = parse_bool("TRUST_PROXY", trust_proxy);
   }
 
   if (const char* threads = env("THREADS")) {
